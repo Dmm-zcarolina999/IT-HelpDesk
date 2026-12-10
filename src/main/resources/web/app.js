@@ -72,9 +72,16 @@ function render() {
     }
 }
 async function refresh() { tickets = await request(); render(); }
+let messageTimer;
+function showMessage(text, ok) {
+    message.textContent = text;
+    Object.assign(message.style, {padding: '10px 14px', borderRadius: '6px', border: '1px solid', color: ok ? '#166534' : '#991b1b', background: ok ? '#dcfce7' : '#fee2e2', borderColor: ok ? '#86efac' : '#fca5a5'});
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => { message.textContent = ''; message.removeAttribute('style'); }, 4000);
+}
 async function perform(action) {
-    try { await action(); await refresh(); message.textContent = 'Cambios guardados.'; }
-    catch (error) { message.textContent = error.message; render(); }
+    try { await action(); await refresh(); showMessage('Cambios guardados.', true); }
+    catch (error) { showMessage(error.message, false); render(); }
 }
 form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -98,4 +105,4 @@ function addCounter(field) {
 }
 addCounter(form.elements.title); addCounter(form.elements.description);
 search.addEventListener('input', render); filter.addEventListener('change', render);
-refresh().catch(error => { message.textContent = error.message; });
+refresh().catch(error => showMessage(error.message, false));
