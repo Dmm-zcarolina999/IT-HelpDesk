@@ -59,5 +59,20 @@ form.addEventListener('submit', async event => {
     await perform(async () => { await request('', 'POST', new FormData(form)); form.reset(); });
     button.disabled = false;
 });
+function addCounter(field) {
+    const counter = element('small', '');
+    Object.assign(counter.style, {display: 'block', textAlign: 'right', fontWeight: '400', fontSize: '13px', color: '#475569'});
+    field.after(counter);
+    const update = () => {
+        const near = field.value.length >= field.maxLength * 0.9;
+        counter.textContent = field.value.length + '/' + field.maxLength;
+        counter.style.color = near ? '#a12636' : '#475569';
+        counter.style.fontWeight = near ? '700' : '400';
+    };
+    field.addEventListener('input', update);
+    form.addEventListener('reset', () => setTimeout(update));
+    update();
+}
+addCounter(form.elements.title); addCounter(form.elements.description);
 search.addEventListener('input', render); filter.addEventListener('change', render);
 refresh().catch(error => { message.textContent = error.message; });
