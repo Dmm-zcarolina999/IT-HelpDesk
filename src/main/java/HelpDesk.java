@@ -35,7 +35,8 @@ public class HelpDesk {
         for (Ticket t : next.values()) lines.add(String.join("\t", t.id(), encode(t.title()), encode(t.description()), t.priority(), t.status()));
         Path temp = DATA.resolveSibling("tickets.tmp");
         Files.write(temp, lines);
-        Files.move(temp, DATA, StandardCopyOption.REPLACE_EXISTING);
+        try { Files.move(temp, DATA, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+        catch (AtomicMoveNotSupportedException e) { Files.move(temp, DATA, StandardCopyOption.REPLACE_EXISTING); }
         tickets.clear(); tickets.putAll(next);
     }
     static String q(String s) {
