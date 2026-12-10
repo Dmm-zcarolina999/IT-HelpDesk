@@ -72,9 +72,16 @@ function render() {
     }
 }
 async function refresh() { tickets = await request(); render(); }
+let messageTimer;
+function showMessage(text, ok) {
+    message.textContent = text;
+    Object.assign(message.style, {padding: '10px 14px', borderRadius: '6px', border: '1px solid', color: ok ? '#166534' : '#991b1b', background: ok ? '#dcfce7' : '#fee2e2', borderColor: ok ? '#86efac' : '#fca5a5'});
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => { message.textContent = ''; message.removeAttribute('style'); }, 4000);
+}
 async function perform(action) {
-    try { await action(); await refresh(); message.textContent = 'Cambios guardados.'; }
-    catch (error) { message.textContent = error.message; render(); }
+    try { await action(); await refresh(); showMessage('Cambios guardados.', true); }
+    catch (error) { showMessage(error.message, false); render(); }
 }
 form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -98,4 +105,22 @@ function addCounter(field) {
 }
 addCounter(form.elements.title); addCounter(form.elements.description);
 search.addEventListener('input', render); filter.addEventListener('change', render);
-refresh().catch(error => { message.textContent = error.message; });
+refresh().catch(error => showMessage(error.message, false));
+const darkStyle = document.createElement('style');
+darkStyle.textContent = 'body.dark{background:#0f172a;color:#e2e8f0}body.dark p,body.dark small{color:#cbd5e1!important}body.dark .stat,body.dark .panel{background:#1e293b;border-color:#334155}body.dark .stat strong{color:#7cc4f5}body.dark .ticket{border-top-color:#334155}body.dark input,body.dark textarea,body.dark select{background:#0f172a;color:#e2e8f0;border-color:#64748b}';
+document.head.append(darkStyle);
+const themeButton = element('button', '');
+themeButton.type = 'button';
+function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeButton.textContent = dark ? 'Modo claro' : 'Modo oscuro';
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('theme'); } catch (error) { /* sin almacenamiento */ }
+applyTheme(savedTheme === 'dark');
+themeButton.onclick = () => {
+    const dark = !document.body.classList.contains('dark');
+    applyTheme(dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (error) { /* sin almacenamiento */ }
+};
+document.querySelector('header').append(themeButton);
