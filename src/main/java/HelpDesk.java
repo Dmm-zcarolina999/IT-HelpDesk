@@ -58,6 +58,11 @@ public class HelpDesk {
         }
         return b.append('"').toString();
     }
+    static String csv(String s) {
+        String q = String.valueOf((char)34);
+        if (!s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0) s = "'" + s;
+        return q + s.replace(q, q + q) + q;
+    }
     static String json(Ticket t) {
         return "{\"id\":"+q(t.id())+",\"title\":"+q(t.title())+",\"description\":"+q(t.description())+",\"priority\":"+q(t.priority())+",\"status\":"+q(t.status())+",\"createdAt\":"+q(t.createdAt())+",\"updatedAt\":"+q(t.updatedAt())+"}";
     }
@@ -90,6 +95,12 @@ public class HelpDesk {
                 var m=form(x); String title=m.getOrDefault("title","").strip(), desc=m.getOrDefault("description","").strip(), priority=m.getOrDefault("priority","");
                 if(title.isEmpty() || title.length()>100 || desc.isEmpty() || desc.length()>1000 || !priorities.contains(priority)) throw new IllegalArgumentException("Datos de incidencia no válidos");
                 String now=java.time.Instant.now().toString(); Ticket t=new Ticket(UUID.randomUUID().toString(),title,desc,priority,"Abierta",now,now); next.put(t.id(),t); save(next); reply(x,201,json(t)); return;
+            }
+            if (path.equals(base+"/export") && method.equals("GET")) {
+                StringBuilder sb=new StringBuilder(); sb.append((char)0xFEFF).append("id,titulo,descripcion,prioridad,estado,creada,modificada").append((char)13).append((char)10);
+                for (Ticket t : tickets.values()) sb.append(String.join(",",csv(t.id()),csv(t.title()),csv(t.description()),csv(t.priority()),csv(t.status()),csv(t.createdAt()),csv(t.updatedAt()))).append((char)13).append((char)10);
+                x.getResponseHeaders().set("Content-Disposition","attachment; filename=incidencias.csv");
+                send(x,200,"text/csv; charset=utf-8",sb.toString().getBytes(StandardCharsets.UTF_8)); return;
             }
             if (!path.startsWith(base+"/")) { error(x,404,"Ruta no encontrada"); return; }
             String id=path.substring(base.length()+1); Ticket t=tickets.get(id);
