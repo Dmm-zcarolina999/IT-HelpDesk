@@ -59,7 +59,9 @@ function render() {
         const badge = element('span', 'Prioridad: ' + t.priority, 'priority');
         const colors = PRIORITY_COLORS[t.priority];
         if (colors) Object.assign(badge.style, {color: colors[0], background: colors[1], padding: '2px 10px', borderRadius: '999px'});
-        card.append(element('h3', t.title), badge, element('p', t.description));
+        const dates = element('small', 'Creada: ' + formatDate(t.createdAt) + ' · Modificada: ' + formatDate(t.updatedAt));
+        Object.assign(dates.style, {display: 'block', margin: '6px 0', color: '#475569', fontSize: '13px'});
+        card.append(element('h3', t.title), badge, element('p', t.description), dates);
         const actions = element('div', '', 'actions');
         const select = document.createElement('select');
         select.setAttribute('aria-label', 'Estado de ' + t.title);
@@ -73,6 +75,9 @@ function render() {
         edit.onclick = () => openEditor(card, t);
         actions.append(select, edit, del); card.append(actions); list.append(card);
     }
+}
+function formatDate(iso) {
+    return iso ? new Date(iso).toLocaleString('es-ES', {dateStyle: 'short', timeStyle: 'short'}) : 'sin fecha';
 }
 function openEditor(card, t) {
     const editor = document.createElement('form');
