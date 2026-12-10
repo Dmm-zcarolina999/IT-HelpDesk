@@ -4,6 +4,7 @@ const search = document.querySelector('#search');
 const filter = document.querySelector('#filter');
 const message = document.querySelector('#message');
 let tickets = [];
+const PRIORITY_COLORS = {Baja: ['#166534', '#dcfce7'], Media: ['#854d0e', '#fef9c3'], Alta: ['#991b1b', '#fee2e2']};
 async function request(path = '', method = 'GET', data) {
     const options = {method};
     if (data) options.body = new URLSearchParams(data);
@@ -32,7 +33,10 @@ function render() {
     if (!visible.length) list.append(element('p', 'No hay incidencias que mostrar.'));
     for (const t of visible) {
         const card = element('article', '', 'ticket');
-        card.append(element('h3', t.title), element('span', 'Prioridad: ' + t.priority, 'priority'), element('p', t.description));
+        const badge = element('span', 'Prioridad: ' + t.priority, 'priority');
+        const colors = PRIORITY_COLORS[t.priority];
+        if (colors) Object.assign(badge.style, {color: colors[0], background: colors[1], padding: '2px 10px', borderRadius: '999px'});
+        card.append(element('h3', t.title), badge, element('p', t.description));
         const actions = element('div', '', 'actions');
         const select = document.createElement('select');
         select.setAttribute('aria-label', 'Estado de ' + t.title);
