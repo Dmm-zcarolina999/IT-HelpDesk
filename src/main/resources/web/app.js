@@ -3,6 +3,27 @@ const list = document.querySelector('#tickets');
 const search = document.querySelector('#search');
 const filter = document.querySelector('#filter');
 const message = document.querySelector('#message');
+const priorityFilter = document.createElement('select');
+priorityFilter.setAttribute('aria-label', 'Filtrar prioridad');
+priorityFilter.add(new Option('Todas prioridades', ''));
+for (const priority of ['Baja', 'Media', 'Alta']) priorityFilter.add(new Option(priority, priority));
+filter.after(priorityFilter);
+filter.parentElement.style.flexWrap = 'wrap';
+for (const control of [search, filter, priorityFilter]) control.style.flex = '1 1 150px';
+priorityFilter.addEventListener('change', render);
+const sortBy = document.createElement('select');
+sortBy.setAttribute('aria-label', 'Ordenar incidencias');
+sortBy.add(new Option('Sin ordenar', ''));
+sortBy.add(new Option('Prioridad (alta primero)', 'priority'));
+sortBy.add(new Option('Título (A-Z)', 'title'));
+priorityFilter.after(sortBy);
+sortBy.style.flex = '1 1 150px';
+sortBy.addEventListener('change', render);
+const clearButton = element('button', 'Limpiar');
+clearButton.type = 'button';
+clearButton.onclick = () => { search.value = ''; filter.value = ''; priorityFilter.value = ''; sortBy.value = ''; render(); };
+sortBy.after(clearButton);
+const PRIORITY_ORDER = {Alta: 0, Media: 1, Baja: 2};
 let tickets = [];
 const PRIORITY_COLORS = {Baja: ['#166534', '#dcfce7'], Media: ['#854d0e', '#fef9c3'], Alta: ['#991b1b', '#fee2e2']};
 async function request(path = '', method = 'GET', data) {
@@ -29,7 +50,9 @@ function render() {
     }
     list.replaceChildren();
     const query = search.value.toLowerCase();
-    const visible = tickets.filter(t => (!filter.value || t.status === filter.value) && (t.title + ' ' + t.description).toLowerCase().includes(query));
+    const visible = tickets.filter(t => (!filter.value || t.status === filter.value) && (!priorityFilter.value || t.priority === priorityFilter.value) && (t.title + ' ' + t.description).toLowerCase().includes(query));
+    if (sortBy.value === 'priority') visible.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+    else if (sortBy.value === 'title') visible.sort((a, b) => a.title.localeCompare(b.title, 'es'));
     if (!visible.length) list.append(element('p', 'No hay incidencias que mostrar.'));
     for (const t of visible) {
         const card = element('article', '', 'ticket');
