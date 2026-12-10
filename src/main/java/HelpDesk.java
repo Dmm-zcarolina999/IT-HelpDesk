@@ -6,7 +6,7 @@ import java.io.*;
 import java.util.*;
 
 public class HelpDesk {
-    record Ticket(String id, String title, String description, String priority, String status) {}
+    record Ticket(String id, String title, String description, String priority, String status, String createdAt, String updatedAt) {}
     static final Path DATA = Path.of("data", "tickets.tsv");
     static final Path WEB = Path.of("src/main/resources/web");
     static final Map<String, Ticket> tickets = new LinkedHashMap<>();
@@ -34,15 +34,15 @@ public class HelpDesk {
             n++;
             if (line.isBlank()) continue;
             String[] a = line.split("\t", -1);
-            if (a.length != 5) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (formato incorrecto)"); continue; }
-            try { tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4])); }
+            if (a.length != 5 && a.length != 7) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (formato incorrecto)"); continue; }
+            try { tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4], a.length == 7 ? a[5] : "", a.length == 7 ? a[6] : "")); }
             catch (IllegalArgumentException e) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (datos corruptos)"); }
         }
     }
     static void save(Map<String, Ticket> next) throws IOException {
         Files.createDirectories(DATA.getParent());
         List<String> lines = new ArrayList<>();
-        for (Ticket t : next.values()) lines.add(String.join("\t", t.id(), encode(t.title()), encode(t.description()), t.priority(), t.status()));
+        for (Ticket t : next.values()) lines.add(String.join("\t", t.id(), encode(t.title()), encode(t.description()), t.priority(), t.status(), t.createdAt(), t.updatedAt()));
         Path temp = DATA.resolveSibling("tickets.tmp");
         Files.write(temp, lines);
         try { Files.move(temp, DATA, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
@@ -59,7 +59,7 @@ public class HelpDesk {
         return b.append('"').toString();
     }
     static String json(Ticket t) {
-        return "{\"id\":"+q(t.id())+",\"title\":"+q(t.title())+",\"description\":"+q(t.description())+",\"priority\":"+q(t.priority())+",\"status\":"+q(t.status())+"}";
+        return "{\"id\":"+q(t.id())+",\"title\":"+q(t.title())+",\"description\":"+q(t.description())+",\"priority\":"+q(t.priority())+",\"status\":"+q(t.status())+",\"createdAt\":"+q(t.createdAt())+",\"updatedAt\":"+q(t.updatedAt())+"}";
     }
     static Map<String,String> form(HttpExchange x) throws IOException {
         byte[] body = x.getRequestBody().readNBytes(16385);
@@ -89,7 +89,7 @@ public class HelpDesk {
                 if (!method.equals("POST")) { error(x,405,"Método no permitido"); return; }
                 var m=form(x); String title=m.getOrDefault("title","").strip(), desc=m.getOrDefault("description","").strip(), priority=m.getOrDefault("priority","");
                 if(title.isEmpty() || title.length()>100 || desc.isEmpty() || desc.length()>1000 || !priorities.contains(priority)) throw new IllegalArgumentException("Datos de incidencia no válidos");
-                Ticket t=new Ticket(UUID.randomUUID().toString(),title,desc,priority,"Abierta"); next.put(t.id(),t); save(next); reply(x,201,json(t)); return;
+                String now=java.time.Instant.now().toString(); Ticket t=new Ticket(UUID.randomUUID().toString(),title,desc,priority,"Abierta",now,now); next.put(t.id(),t); save(next); reply(x,201,json(t)); return;
             }
             if (!path.startsWith(base+"/")) { error(x,404,"Ruta no encontrada"); return; }
             String id=path.substring(base.length()+1); Ticket t=tickets.get(id);
@@ -100,7 +100,7 @@ public class HelpDesk {
                 String priority=m.getOrDefault("priority",t.priority()), status=m.getOrDefault("status",t.status());
                 if(!statuses.contains(status)) throw new IllegalArgumentException("Estado no válido");
                 if(title.isEmpty() || title.length()>100 || desc.isEmpty() || desc.length()>1000 || !priorities.contains(priority)) throw new IllegalArgumentException("Datos de incidencia no válidos");
-                Ticket updated=new Ticket(id,title,desc,priority,status); next.put(id,updated); save(next); reply(x,200,json(updated));
+                Ticket updated=new Ticket(id,title,desc,priority,status,t.createdAt(),java.time.Instant.now().toString()); next.put(id,updated); save(next); reply(x,200,json(updated));
             } else if(method.equals("DELETE")) { next.remove(id); save(next); reply(x,200,"{\"ok\":true}"); }
             else error(x,405,"Método no permitido");
         } catch(IllegalArgumentException e) { error(x,400,e.getMessage()); }
