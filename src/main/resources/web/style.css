@@ -25,3 +25,5 @@ select{max-width:180px}
 
 #message{font-weight:600}@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:12px}.filters{flex-wrap:wrap}}
 @media(max-width:480px){header{padding:14px 4%}main{padding:20px 14px}h1{font-size:26px}.stats{grid-template-columns:1fr}.filters,.actions{flex-direction:column}.actions select{max-width:none}.actions button{width:100%}}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+::placeholder{color:#5b6b7f;opacity:1}
