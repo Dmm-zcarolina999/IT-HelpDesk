@@ -106,3 +106,21 @@ function addCounter(field) {
 addCounter(form.elements.title); addCounter(form.elements.description);
 search.addEventListener('input', render); filter.addEventListener('change', render);
 refresh().catch(error => showMessage(error.message, false));
+const darkStyle = document.createElement('style');
+darkStyle.textContent = 'body.dark{background:#0f172a;color:#e2e8f0}body.dark p,body.dark small{color:#cbd5e1!important}body.dark .stat,body.dark .panel{background:#1e293b;border-color:#334155}body.dark .stat strong{color:#7cc4f5}body.dark .ticket{border-top-color:#334155}body.dark input,body.dark textarea,body.dark select{background:#0f172a;color:#e2e8f0;border-color:#64748b}';
+document.head.append(darkStyle);
+const themeButton = element('button', '');
+themeButton.type = 'button';
+function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeButton.textContent = dark ? 'Modo claro' : 'Modo oscuro';
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('theme'); } catch (error) { /* sin almacenamiento */ }
+applyTheme(savedTheme === 'dark');
+themeButton.onclick = () => {
+    const dark = !document.body.classList.contains('dark');
+    applyTheme(dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (error) { /* sin almacenamiento */ }
+};
+document.querySelector('header').append(themeButton);
