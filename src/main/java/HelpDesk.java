@@ -14,7 +14,12 @@ public class HelpDesk {
     static final Set<String> statuses = Set.of("Abierta", "En curso", "Resuelta");
     public static void main(String[] args) throws IOException {
         load();
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        HttpServer server;
+        try { server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0); }
+        catch (BindException e) {
+            System.err.println("No se puede iniciar: el puerto 8080 está ocupado. Cierra el otro programa que lo usa e inténtalo de nuevo.");
+            return;
+        }
         server.createContext("/api/tickets", HelpDesk::api);
         server.createContext("/", HelpDesk::web);
         server.start();
