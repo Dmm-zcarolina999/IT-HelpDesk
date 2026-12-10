@@ -5,10 +5,10 @@ Archivo: `src/main/java/HelpDesk.java`. Es un servidor HTTP local sin frameworks
 ## 1. Modelo de datos
 
 ```java
-record Ticket(String id, String title, String description, String priority, String status) {}
+record Ticket(String id, String title, String description, String priority, String status, String createdAt, String updatedAt) {}
 ```
 
-Un record representa datos mediante componentes y accesores como `t.title()`. Sus componentes no se reasignan. Cada incidencia tiene identificador UUID, título, descripción, prioridad y estado. Para cambiar el estado se crea otro Ticket con el mismo identificador.
+Un record representa datos mediante componentes y accesores como `t.title()`. Sus componentes no se reasignan. Cada incidencia tiene identificador UUID, título, descripción, prioridad, estado, fecha de creación (`createdAt`) y fecha de última modificación (`updatedAt`), ambas en formato ISO 8601 con `Instant.now().toString()`. Para cambiar cualquier campo se crea otro Ticket con el mismo identificador; la edición conserva `createdAt` y actualiza `updatedAt`.
 
 `Map<String, Ticket> tickets = new LinkedHashMap<>()` relaciona identificadores con incidencias y conserva el orden de inserción. Los conjuntos `priorities` y `statuses` definen valores admitidos.
 
@@ -31,16 +31,19 @@ server.start();
 |---|---|---|---|
 | GET | /api/tickets | Lista todas las incidencias | 200 |
 | POST | /api/tickets | Crea una incidencia | 201 |
-| PATCH | /api/tickets/{id} | Cambia el estado | 200 |
+| PATCH | /api/tickets/{id} | Edita título, descripción, prioridad y/o estado (todos opcionales) | 200 |
 | DELETE | /api/tickets/{id} | Elimina | 200 |
 
-POST usa `form(x)` para leer campos codificados como formulario URL. Comprueba título no vacío (máximo 100 caracteres), descripción no vacía (máximo 1000) y prioridad válida. Genera un UUID y establece el estado Abierta. PATCH comprueba el estado permitido; DELETE retira la entrada del mapa. No existe una operación para editar título o descripción.
+POST usa `form(x)` para leer campos codificados como formulario URL. Comprueba título no vacío (máximo 100 caracteres), descripción no vacía (máximo 1000) y prioridad válida. Genera un UUID y establece el estado Abierta. PATCH acepta título, descripción, prioridad y estado, conserva los que no se envían y los valida con las mismas reglas que POST; DELETE retira la entrada del mapa.
 
 ## 4. Respuestas y errores
 `q()` escapa caracteres para producir cadenas JSON válidas; `json()` serializa un Ticket. `send()` establece cabeceras y escribe bytes; `reply()` envía JSON y `error()` construye un objeto con el campo error. Los códigos 400, 404, 405 y 500 indican datos inválidos, recurso inexistente, método no permitido y error de almacenamiento respectivamente. `form()` limita el cuerpo a 16384 bytes.
 
 ## 5. Persistencia
 `DATA` apunta a `data/tickets.tsv`. `load()` lee líneas separadas por tabuladores. `save(next)` crea el directorio, escribe el nuevo conjunto en `tickets.tmp`, sustituye el fichero y actualiza el mapa en memoria. Título y descripción se codifican en Base64 mediante `encode()` y `decode()` para conservar caracteres especiales sin romper el formato TSV. Base64 no cifra ni protege secretos. El archivo temporal reduce riesgos de escritura incompleta, pero no se garantiza una sustitución atómica.
+
+### Formato de tickets.tsv (versión 2.0)
+Cada línea tiene 7 columnas separadas por tabulador: `id`, título (Base64), descripción (Base64), prioridad, estado, `createdAt` y `updatedAt`. Para no romper los archivos antiguos, `load()` también acepta líneas de 5 columnas (sin fechas): esas incidencias se cargan con las fechas vacías y la interfaz muestra "sin fecha". La primera vez que se guarda cualquier cambio, el archivo completo se reescribe con 7 columnas.
 
 ## 6. Recorrido de una incidencia
 Formulario → POST → form() → validación → Ticket → save() → JSON 201 → JavaScript actualiza la lista.
