@@ -14,7 +14,12 @@ public class HelpDesk {
     static final Set<String> statuses = Set.of("Abierta", "En curso", "Resuelta");
     public static void main(String[] args) throws IOException {
         load();
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        HttpServer server;
+        try { server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0); }
+        catch (BindException e) {
+            System.err.println("No se puede iniciar: el puerto 8080 está ocupado. Cierra el otro programa que lo usa e inténtalo de nuevo.");
+            return;
+        }
         server.createContext("/api/tickets", HelpDesk::api);
         server.createContext("/", HelpDesk::web);
         server.start();
@@ -24,9 +29,14 @@ public class HelpDesk {
     static String decode(String s) { return new String(Base64.getDecoder().decode(s), StandardCharsets.UTF_8); }
     static void load() throws IOException {
         if (!Files.exists(DATA)) return;
+        int n = 0;
         for (String line : Files.readAllLines(DATA)) {
+            n++;
+            if (line.isBlank()) continue;
             String[] a = line.split("\t", -1);
-            if (a.length == 5) tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4]));
+            if (a.length != 5) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (formato incorrecto)"); continue; }
+            try { tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4])); }
+            catch (IllegalArgumentException e) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (datos corruptos)"); }
         }
     }
     static void save(Map<String, Ticket> next) throws IOException {
@@ -35,7 +45,8 @@ public class HelpDesk {
         for (Ticket t : next.values()) lines.add(String.join("\t", t.id(), encode(t.title()), encode(t.description()), t.priority(), t.status()));
         Path temp = DATA.resolveSibling("tickets.tmp");
         Files.write(temp, lines);
-        Files.move(temp, DATA, StandardCopyOption.REPLACE_EXISTING);
+        try { Files.move(temp, DATA, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+        catch (AtomicMoveNotSupportedException e) { Files.move(temp, DATA, StandardCopyOption.REPLACE_EXISTING); }
         tickets.clear(); tickets.putAll(next);
     }
     static String q(String s) {
