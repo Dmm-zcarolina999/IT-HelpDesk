@@ -95,9 +95,12 @@ public class HelpDesk {
             String id=path.substring(base.length()+1); Ticket t=tickets.get(id);
             if(t==null) { error(x,404,"Incidencia no encontrada"); return; }
             if(method.equals("PATCH")) {
-                String status=form(x).getOrDefault("status","");
+                var m=form(x);
+                String title=m.containsKey("title")?m.get("title").strip():t.title(), desc=m.containsKey("description")?m.get("description").strip():t.description();
+                String priority=m.getOrDefault("priority",t.priority()), status=m.getOrDefault("status",t.status());
                 if(!statuses.contains(status)) throw new IllegalArgumentException("Estado no válido");
-                Ticket updated=new Ticket(id,t.title(),t.description(),t.priority(),status); next.put(id,updated); save(next); reply(x,200,json(updated));
+                if(title.isEmpty() || title.length()>100 || desc.isEmpty() || desc.length()>1000 || !priorities.contains(priority)) throw new IllegalArgumentException("Datos de incidencia no válidos");
+                Ticket updated=new Ticket(id,title,desc,priority,status); next.put(id,updated); save(next); reply(x,200,json(updated));
             } else if(method.equals("DELETE")) { next.remove(id); save(next); reply(x,200,"{\"ok\":true}"); }
             else error(x,405,"Método no permitido");
         } catch(IllegalArgumentException e) { error(x,400,e.getMessage()); }
