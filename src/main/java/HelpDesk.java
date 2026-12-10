@@ -24,9 +24,14 @@ public class HelpDesk {
     static String decode(String s) { return new String(Base64.getDecoder().decode(s), StandardCharsets.UTF_8); }
     static void load() throws IOException {
         if (!Files.exists(DATA)) return;
+        int n = 0;
         for (String line : Files.readAllLines(DATA)) {
+            n++;
+            if (line.isBlank()) continue;
             String[] a = line.split("\t", -1);
-            if (a.length == 5) tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4]));
+            if (a.length != 5) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (formato incorrecto)"); continue; }
+            try { tickets.put(a[0], new Ticket(a[0], decode(a[1]), decode(a[2]), a[3], a[4])); }
+            catch (IllegalArgumentException e) { System.err.println("Aviso: línea " + n + " de tickets.tsv ignorada (datos corruptos)"); }
         }
     }
     static void save(Map<String, Ticket> next) throws IOException {
