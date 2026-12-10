@@ -68,8 +68,28 @@ function render() {
         select.onchange = () => perform(async () => { await request('/' + t.id, 'PATCH', {status: select.value}); });
         const del = element('button', 'Eliminar', 'delete');
         del.onclick = () => { if (confirm('¿Eliminar esta incidencia?')) perform(() => request('/' + t.id, 'DELETE')); };
-        actions.append(select, del); card.append(actions); list.append(card);
+        const edit = element('button', 'Editar');
+        edit.type = 'button';
+        edit.onclick = () => openEditor(card, t);
+        actions.append(select, edit, del); card.append(actions); list.append(card);
     }
+}
+function openEditor(card, t) {
+    const editor = document.createElement('form');
+    editor.style.cssText = 'display:grid;gap:8px';
+    const title = document.createElement('input');
+    title.value = t.title; title.maxLength = 100; title.required = true; title.setAttribute('aria-label', 'Título');
+    const description = document.createElement('textarea');
+    description.value = t.description; description.maxLength = 1000; description.required = true; description.rows = 4; description.setAttribute('aria-label', 'Descripción');
+    const row = element('div', '');
+    row.style.cssText = 'display:flex;gap:8px';
+    const cancel = element('button', 'Cancelar');
+    cancel.type = 'button'; cancel.onclick = render;
+    row.append(element('button', 'Guardar'), cancel);
+    editor.onsubmit = event => { event.preventDefault(); perform(() => request('/' + t.id, 'PATCH', {title: title.value, description: description.value})); };
+    editor.append(title, description, row);
+    card.replaceChildren(editor);
+    title.focus();
 }
 async function refresh() { tickets = await request(); render(); }
 let messageTimer;
