@@ -26,3 +26,16 @@ Con el servidor iniciado:
 Con el servidor iniciado, desde la raíz del proyecto:
 - java tests/ValidationTest.java: comprueba que se rechazan títulos y descripciones vacíos o demasiado largos y prioridades no válidas.
 - java tests/ApiTest.java: comprueba crear, cambiar estado y eliminar una incidencia.
+
+## Pruebas manuales de la edición (versión 2.0)
+Con el servidor iniciado y al menos una incidencia creada. La numeración continúa la de la lista anterior (última: 17).
+
+18. Pulsar Editar en una incidencia: la tarjeta pasa a un formulario con el título y la descripción actuales. Resultado esperado: los campos aparecen rellenos.
+19. Cambiar título y descripción y pulsar Guardar: resultado esperado: mensaje verde "Cambios guardados." y la tarjeta muestra los textos nuevos.
+20. Recargar la página tras editar: resultado esperado: los cambios se conservan.
+21. Reiniciar el servidor tras editar: resultado esperado: los cambios se conservan (se guardan en data/tickets.tsv).
+22. Pulsar Editar y luego Cancelar: resultado esperado: la tarjeta vuelve a su estado anterior sin cambios.
+23. Editar dejando el título vacío: resultado esperado: el navegador no deja enviar el formulario.
+24. Editar con un título de más de 100 caracteres o una descripción de más de 1000: resultado esperado: el formulario no deja escribir más (límite del campo); si se fuerza por la API, el servidor responde 400 con "Datos de incidencia no válidos".
+25. Editar el texto y comprobar que el estado y la prioridad de la incidencia no cambian: resultado esperado: se mantienen.
+26. Cambiar solo el estado con el selector después de editar: resultado esperado: el título y la descripción editados no se pierden.
