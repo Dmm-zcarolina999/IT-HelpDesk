@@ -207,3 +207,22 @@ Para ello, se deben excluir mediante el archivo `.gitignore`.
 El código fuente sí debe estar versionado, ya que permite
 a cualquier desarrollador compilar y ejecutar el proyecto
 en su propio ordenador.
+
+## Documentación del proyecto
+
+- [Compilación de Java](docs/01_compilacion_java.md)
+- [Diseño de Java](docs/02_diseno_java.md)
+- [Diseño de JavaScript](docs/05_diseno_javascript.md)
+- [API REST](docs/06_api_rest.md)
+- [Guía de uso de la interfaz](docs/07_guia_de_uso.md)
+- [Pruebas manuales](tests/README.md)
+
+## Cómo contribuir
+
+El flujo de trabajo completo está en [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Resumen:
+
+1. Cada tarea es un issue con título `[TIPO] Descripción` (FEATURE, FIX, DOCS o TEST) y pertenece a un milestone `vX.Y — Objetivo`.
+2. Se trabaja en una rama creada desde `develop` con el formato `tipo/numero-issue-descripcion`, por ejemplo `feature/12-filtro-prioridad`.
+3. Los commits siguen el formato `tipo: descripción (#N)`, por ejemplo `feat: añadir filtro (#12)`.
+4. Se abre un Pull Request hacia `develop` con el título `[TIPO] Descripción (#N)` y la línea `Closes #N` en la descripción.
+5. No se trabaja directamente en `main` ni en `develop`.
