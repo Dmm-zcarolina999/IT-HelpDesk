@@ -23,6 +23,10 @@ const clearButton = element('button', 'Limpiar');
 clearButton.type = 'button';
 clearButton.onclick = () => { search.value = ''; filter.value = ''; priorityFilter.value = ''; sortBy.value = ''; render(); };
 sortBy.after(clearButton);
+const exportButton = element('button', 'Exportar CSV');
+exportButton.type = 'button';
+exportButton.onclick = () => { location.href = '/api/tickets/export'; };
+clearButton.after(exportButton);
 const PRIORITY_ORDER = {Alta: 0, Media: 1, Baja: 2};
 let tickets = [];
 const PRIORITY_COLORS = {Baja: ['#166534', '#dcfce7'], Media: ['#854d0e', '#fef9c3'], Alta: ['#991b1b', '#fee2e2']};
@@ -46,6 +50,11 @@ function render() {
     for (const status of ['Abierta', 'En curso', 'Resuelta']) {
         const card = element('div', '', 'stat');
         card.append(element('strong', tickets.filter(t => t.status === status).length), element('span', status));
+        stats.append(card);
+    }
+    for (const priority of ['Alta', 'Media', 'Baja']) {
+        const card = element('div', '', 'stat');
+        card.append(element('strong', tickets.filter(t => t.priority === priority).length), element('span', 'Prioridad ' + priority));
         stats.append(card);
     }
     list.replaceChildren();
